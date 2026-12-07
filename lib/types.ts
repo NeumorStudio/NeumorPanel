@@ -84,6 +84,32 @@ export type Payment = {
   concept?: string; // "Web", "Mantenimiento noviembre"…
 };
 
+/** Cómo va un cliente, de un vistazo (semáforo). El orden es el de la pantalla: lo urgente, arriba. */
+export type ClientState = "urgent" | "pending" | "ok";
+
+export const CLIENT_STATES: { id: ClientState; label: string; color: string }[] = [
+  { id: "urgent", label: "Urgente", color: "#e5484d" },
+  { id: "pending", label: "Falta algo", color: "#e39a0b" },
+  { id: "ok", label: "Todo en orden", color: "#1f9d63" },
+];
+
+export type ClientContact = {
+  name: string;
+  role?: string; // "Dueño", "Lleva las redes"…
+  phone?: string;
+  email?: string;
+};
+
+/** Ficha del cliente: a quién llamar, cómo está y qué toca. Todo opcional menos el estado. */
+export type ClientInfo = {
+  state: ClientState;
+  contacts: ClientContact[];
+  status?: string; // cómo está, en una frase
+  next?: string; // qué toca hacer ahora
+  fee?: string; // qué paga, p. ej. "40 €/mes"
+  web?: string;
+};
+
 export type Project = {
   id: string;
   name: string;
@@ -97,6 +123,7 @@ export type Project = {
   members?: string[]; // ids de los participantes (si falta: todo el equipo)
   links?: ProjectLink[];
   payments?: Payment[];
+  client?: ClientInfo;
   activity?: Activity[]; // la más reciente primero
   createdAt: string;
 };

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import BrandMark from "./BrandMark";
 import ThemeToggle from "./ThemeToggle";
-import { FlaskConical, FolderKanban, KeyRound, Settings } from "lucide-react";
+import { FlaskConical, FolderKanban, KeyRound, Settings, Users } from "lucide-react";
 
 const ITEMS: { href: string; label: string; short?: string; icon: typeof Settings }[] = [
   { href: "/", label: "Proyectos", icon: FolderKanban },
+  { href: "/clientes", label: "Clientes", icon: Users },
   { href: "/lab", label: "Lab", icon: FlaskConical },
   { href: "/credenciales", label: "Credenciales", short: "Claves", icon: KeyRound },
   { href: "/settings", label: "Ajustes", icon: Settings },

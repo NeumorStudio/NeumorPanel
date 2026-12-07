@@ -8,12 +8,16 @@ import { requireUser } from "@/lib/session";
 import { THEME_LIST, normalizeTheme } from "@/lib/themes";
 import { normalizeAreas } from "@/lib/areas";
 import { participantsOf } from "@/lib/participants";
+import { isPhone } from "@/lib/phone";
 import { projectPath, sectionPath } from "@/lib/paths";
 import { MAX_SHOT_BYTES, deleteShots, isShotType, saveShot } from "@/lib/shots";
 import { notifyMember, type PushMessage } from "@/lib/push";
 import {
+  CLIENT_STATES,
   STATUSES,
   type ActivityType,
+  type ClientContact,
+  type ClientInfo,
   type DB,
   type Project,
   type TaskShot,
@@ -516,6 +520,45 @@ function normalizeUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+const MAX_CONTACTS = 6;
+
+/** Guarda la ficha del cliente. En Actividad solo consta que se tocó: los datos no se repiten ahí. */
+export async function updateClient(projectId: string, input: ClientInfo): Promise<{ error?: string }> {
+  const me = await requireUser();
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "") || undefined;
+
+  const contacts: ClientContact[] = [];
+  for (const c of (Array.isArray(input.contacts) ? input.contacts : []).slice(0, MAX_CONTACTS)) {
+    const contact = { name: text(c.name, 80) ?? "", role: text(c.role, 80), phone: text(c.phone, 30), email: text(c.email, 120) };
+    if (!contact.name && !contact.phone && !contact.email) continue; // fila vacía
+    if (contact.phone && !isPhone(contact.phone)) return { error: `Revisa el teléfono «${contact.phone}».` };
+    if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) return { error: `Revisa el correo «${contact.email}».` };
+    contacts.push(contact);
+  }
+  const rawWeb = text(input.web, 300);
+  const web = rawWeb ? normalizeUrl(rawWeb) : undefined;
+  if (web === null) return { error: "Revisa la dirección de la web." };
+
+  const found = await mutateDB((db) => {
+    const p = db.projects.find((x) => x.id === projectId);
+    if (!p) return false;
+    p.client = {
+      state: CLIENT_STATES.find((s) => s.id === input.state)?.id ?? "ok",
+      contacts,
+      status: text(input.status, 400),
+      next: text(input.next, 400),
+      fee: text(input.fee, 120),
+      web,
+    };
+    logOnce(p, me.id, "project", "actualizó la ficha del cliente");
+    return true;
+  });
+  if (!found) return { error: "No se encontró el proyecto." };
+  revalidateProject(projectId);
+  revalidatePath("/clientes");
+  return {};
 }
 
 export async function addLink(projectId: string, title: string, rawUrl: string): Promise<{ error?: string }> {

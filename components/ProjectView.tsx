@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import Cover from "./Cover";
+import ClientCard from "./ClientCard";
 import ProjectDialog from "./ProjectDialog";
 import Avatar from "./Avatar";
 import PaymentsTab from "./PaymentsTab";
@@ -215,6 +216,8 @@ export default function ProjectView({
           </div>
         </aside>
       </section>
+
+      {project.kind !== "lab" && <ClientCard project={project} wide />}
 
       <div className="mt-10 mb-4 flex gap-3 overflow-x-auto sm:gap-6 border-b border-line">
         {TABS.map((t) => (
