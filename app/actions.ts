@@ -607,33 +607,17 @@ export async function saveMembers(members: { id: string; name: string; theme: Th
   revalidatePath("/", "layout");
 }
 
-const GH_USER = /^[a-z\d](?:[a-z\d-]{0,38})$/i;
-
-/** Invita a alguien al equipo por su usuario de GitHub. */
-export async function inviteMember(raw: string): Promise<{ error?: string }> {
+/** Añade a alguien al equipo (nombre y color). La entrada al panel es una sola cuenta. */
+export async function addMember(raw: string): Promise<{ error?: string }> {
   await requireUser();
-  const login = raw.trim().replace(/^@/, "");
-  if (!GH_USER.test(login)) return { error: "Ese usuario de GitHub no es válido." };
-
-  const res = await fetch(`https://api.github.com/users/${login}`, {
-    headers: { Accept: "application/vnd.github+json" },
-    cache: "no-store",
-  });
-  if (res.status === 404) return { error: "No existe ese usuario en GitHub." };
-  if (!res.ok) return { error: "No se pudo consultar GitHub. Inténtalo de nuevo." };
-  const gh = (await res.json()) as { login: string; name: string | null; avatar_url: string };
+  const name = raw.trim().replace(/^@/, "").slice(0, 60);
+  if (!name) return { error: "Escribe un nombre." };
 
   const added = await mutateDB((db) => {
-    if (db.members.some((m) => m.github?.toLowerCase() === gh.login.toLowerCase())) return false;
+    if (db.members.some((m) => m.name.toLowerCase() === name.toLowerCase())) return false;
     const used = new Set(db.members.map((m) => m.theme));
     const theme = THEME_LIST.find((t) => !used.has(t.id))?.id ?? "purple";
-    db.members.push({
-      id: crypto.randomUUID(),
-      name: gh.name || gh.login,
-      theme,
-      github: gh.login,
-      avatar: gh.avatar_url,
-    });
+    db.members.push({ id: crypto.randomUUID(), name, theme });
     return true;
   });
   if (!added) return { error: "Esa persona ya está en el equipo." };

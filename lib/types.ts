@@ -132,8 +132,8 @@ export type Member = {
   id: string;
   name: string;
   theme: ThemeId;
-  github?: string; // usuario de GitHub (con él se inicia sesión)
-  avatar?: string; // foto de GitHub
+  github?: string; // cuenta del panel con la que entra (solo la del administrador)
+  avatar?: string; // foto
 };
 
 /** Credencial cifrada: todo lo sensible va dentro de `blob` (AES-256-GCM). */

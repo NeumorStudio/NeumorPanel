@@ -5,14 +5,14 @@ import { signOut } from "next-auth/react";
 import { Check, LogOut, Trash2, UserPlus } from "lucide-react";
 import { THEME_LIST } from "@/lib/themes";
 import type { Member } from "@/lib/types";
-import { inviteMember, removeMember, saveMembers } from "@/app/actions";
+import { addMember, removeMember, saveMembers } from "@/app/actions";
 import Avatar from "./Avatar";
 import { stopPushHere } from "@/lib/push-client";
 
 export default function MembersForm({ initial, meId }: { initial: Member[]; meId: string }) {
   const [members, setMembers] = useState(initial);
   const [saved, setSaved] = useState(false);
-  const [username, setUsername] = useState("");
+  const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
@@ -28,14 +28,14 @@ export default function MembersForm({ initial, meId }: { initial: Member[]; meId
     setMembers((ms) => ms.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   };
 
-  function invite(e: React.FormEvent) {
+  function add(e: React.FormEvent) {
     e.preventDefault();
-    if (!username.trim()) return;
+    if (!name.trim()) return;
     setError("");
     start(async () => {
-      const res = await inviteMember(username);
+      const res = await addMember(name);
       if (res.error) setError(res.error);
-      else setUsername("");
+      else setName("");
     });
   }
 
@@ -64,8 +64,7 @@ export default function MembersForm({ initial, meId }: { initial: Member[]; meId
                   className="w-full rounded-xl border border-line bg-field px-3.5 py-2.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 sm:text-[15px]"
                 />
                 <p className="mt-1 truncate pl-1 text-xs text-muted">
-                  {m.github ? `@${m.github}` : "Sin cuenta de GitHub"}
-                  {m.id === meId && " · tú"}
+                  {m.id === meId ? "Entra con la cuenta del panel" : "Sin acceso"}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -109,25 +108,23 @@ export default function MembersForm({ initial, meId }: { initial: Member[]; meId
       </section>
 
       <section className="rounded-3xl bg-surface p-6 shadow-card">
-        <h2 className="text-xl font-semibold">Invitar con GitHub</h2>
+        <h2 className="text-xl font-semibold">Añadir al equipo</h2>
         <p className="mb-4 text-muted">
-          Escribe su usuario de GitHub. Podrá entrar con su cuenta y se añadirá con su foto.
+          Escribe su nombre: aparecerá para asignarle tareas y ver sus colores. La entrada al panel es una sola cuenta.
         </p>
-        <form onSubmit={invite} className="flex gap-2">
+        <form onSubmit={add} className="flex gap-2">
           <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="usuario-de-github"
-            autoCapitalize="none"
-            autoCorrect="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Nombre"
             className="min-w-0 flex-1 rounded-xl border border-line bg-field px-3.5 py-2.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 sm:text-[15px]"
           />
           <button
-            disabled={pending || !username.trim()}
+            disabled={pending || !name.trim()}
             className="flex items-center gap-2 rounded-xl bg-ink px-4 font-medium text-onink hover:opacity-90 disabled:opacity-50"
           >
             <UserPlus size={18} />
-            <span className="hidden sm:inline">Invitar</span>
+            <span className="hidden sm:inline">Añadir</span>
           </button>
         </form>
         {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
